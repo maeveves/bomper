@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let config_path = if let Some(path) = &args.base_args.config_file {
-        path.to_owned()
+        Some(path.to_owned())
     } else {
         let config_path = match project.config_home {
             Some(dir) => {
@@ -45,14 +45,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             None => PathBuf::from("bomp.ron"),
         };
-        if !config_path.exists() {
-            return Err("No configuration file found".into());
-        }
-        config_path.clone()
+        config_path.exists().then_some(config_path)
     };
-    let config_path = config_path.canonicalize()?;
-    tracing::debug!(?config_path);
-    let config = Config::from_ron(&config_path)?;
+    let config = if let Some(config_path) = config_path {
+        let config_path = config_path.canonicalize()?;
+        tracing::debug!(?config_path);
+        Config::from_ron(&config_path)?
+    } else {
+        tracing::debug!("no configuration file found, using autodetection");
+        let config = Config::autodetect(&".");
+        // generating a changelog doesn't require knowing which files to update
+        if !config.has_replacements() && !matches!(args.command, Commands::Changelog(_)) {
+            return Err(
+                "No configuration file found and no supported project type was detected".into(),
+            );
+        }
+        config
+    };
     tracing::debug!(?config);
 
     let app = App::new(config);

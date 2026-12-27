@@ -62,6 +62,30 @@ fn config_search() {
 }
 
 #[test]
+fn config_autodetect_cargo() {
+    Jail::expect_with(|jail| {
+        jail.create_file("Cargo.toml", "")?;
+
+        let config = Config::autodetect(&jail.directory());
+        assert_eq!(config.cargo, Some(CargoReplaceMode::Autodetect));
+        assert!(config.has_replacements());
+
+        Ok(())
+    });
+}
+
+#[test]
+fn config_autodetect_nothing() {
+    Jail::expect_with(|jail| {
+        let config = Config::autodetect(&jail.directory());
+        assert_eq!(config, Config::default());
+        assert!(!config.has_replacements());
+
+        Ok(())
+    });
+}
+
+#[test]
 fn dual_replace() {
     Jail::expect_with(|jail| {
         jail.create_file(
