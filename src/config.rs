@@ -30,6 +30,28 @@ impl Config {
 
         Ok(value)
     }
+
+    /// Builds a configuration for the project in `directory` without a configuration file,
+    /// enabling every automatic replacement method that applies to it.
+    #[must_use]
+    pub fn autodetect(directory: &impl AsRef<Path>) -> Config {
+        let cargo = directory
+            .as_ref()
+            .join("Cargo.toml")
+            .is_file()
+            .then_some(CargoReplaceMode::Autodetect);
+
+        Config {
+            cargo,
+            ..Config::default()
+        }
+    }
+
+    /// Whether the configuration specifies anything to update when bumping versions.
+    #[must_use]
+    pub fn has_replacements(&self) -> bool {
+        self.by_file.is_some() || self.cargo.is_some()
+    }
 }
 
 /// Reads from the Cargo.lock file to determine which packages to bump versions for.

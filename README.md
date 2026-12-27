@@ -24,9 +24,12 @@ bomper aims to be a simpler, more focused, and opinionated tool that can be cust
 
 Run `bomp --help` to view the instructions.
 
-In order for bomper to work, it must be told where to find the files that need to be updated.
+bomper needs to know which files to update.
+If no configuration file is found, supported project types are detected automatically: when there is a `Cargo.toml` in the project's root, the versions of all crates in the workspace are updated.
+For anything else, provide a configuration.
 The configuration supports either arbitrary files or a number of supported project types (currently only `cargo`, but this can be added to).
 This configuration is specified in a `bomp.ron` file.
+When a configuration file is present, only what it specifies is used.
 The file can be in the root-level of the project, in the `${PRJ_CONFIG_HOME}` directory, or specified with the `--config-file` flag.
 See `./examples` for some specific examples of configuration files.
 
