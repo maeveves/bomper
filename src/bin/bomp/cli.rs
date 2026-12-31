@@ -30,6 +30,12 @@ pub(crate) enum Commands {
     Bump(Bump),
     /// generate a changelog
     Changelog(Changelog),
+    /// commit staged changes with a Conventional Commit message
+    Commit {
+        /// commit message (opens $EDITOR when omitted)
+        #[arg(short, long)]
+        message: Option<String>,
+    },
 }
 
 #[derive(clap::Args, Debug)]

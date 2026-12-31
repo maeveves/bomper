@@ -17,6 +17,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     tracing::debug!(?args);
 
+    // Committing staged changes does not require a release configuration.
+    if let Commands::Commit { message } = args.command {
+        if let Some(repo) = args.base_args.repository {
+            std::env::set_current_dir(repo)?;
+        }
+        app::commit(message)?;
+        return Ok(());
+    }
+
     let project = project_base_directory::Project::discover()
         .map_err(|_| bomper::error::Error::ProjectBaseDirectory)?;
     tracing::debug!(?project);
@@ -57,6 +66,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let app = App::new(config);
     match args.command {
+        Commands::Commit { .. } => unreachable!("handled before loading the release config"),
         Commands::Changelog(changelog) => {
             app.changelog(&changelog)?;
         }

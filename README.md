@@ -8,7 +8,7 @@
 
 - automatically bump [semver](https://semver.org/) strings in project files
 - changelog generation based on [conventional commits](https://www.conventionalcommits.org/)
-- no system-level dependencies: bomper produces a statically compiled binary thanks to [gitoxide](https://github.com/byron/gitoxide)
+- version bumps and changelogs use [gitoxide](https://github.com/byron/gitoxide) without requiring a Git executable
 
 ## foreword
 
@@ -34,6 +34,16 @@ There are three main commands: `bump`, `changelog`, and `raw-bump`.
 The `bump` command will update the version strings in the files specified by the `bomp.ron` file, add changes to the changelog, create a commit, and tag the changes.
 The `changelog` command will generate and display a changelog based on the commit messages in the repository, but will not update any files.
 The `raw-bump` command will update the version strings in the files specified by the `bomp.ron` file, but will not add changes to the changelog, commit, or tag the changes.
+
+### Committing staged changes
+
+Run `bomp commit -m "fix(cli): handle empty input"` to check a message against the
+same Conventional Commits parser used for changelogs, then commit the staged
+changes. Run `bomp commit` without `-m` to write the message in `$EDITOR`.
+An empty or invalid message aborts the commit.
+
+This command runs `git commit` so that Git handles hooks and signing. It requires
+Git on your PATH and works without `bomp.ron`.
 
 ### flake module
 

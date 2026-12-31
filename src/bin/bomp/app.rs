@@ -30,7 +30,7 @@ impl App {
         let increment = opts.options.determine_increment(&commits, &tag.version)?;
         let new_tag = tag.increment_version(increment);
         let version_description = if opts.comment {
-            if let Some(description) = prompt_for_description()? {
+            if let Some(description) = prompt_for_message(DESCRIPTION_HELP)? {
                 Some(description)
             } else {
                 println!("Aborting bump due to empty description");
@@ -351,15 +351,38 @@ const DESCRIPTION_HELP: &[u8] = br#"
 # All lines starting with '#' will be ignored
 # The contents of this file will be inserted into the changelog markdown"#;
 
-fn prompt_for_description() -> Result<Option<String>> {
+const COMMIT_HELP: &[u8] = b"
+# Enter a Conventional Commit for the staged changes, e.g. fix(cli): handle empty input
+# Separate the subject and optional body with a blank line.
+# Lines starting with '#' are ignored. An empty message aborts the commit.
+";
+
+pub fn commit(message: Option<String>) -> anyhow::Result<()> {
+    let message = match message {
+        Some(message) => message,
+        None => prompt_for_message(COMMIT_HELP)?
+            .ok_or_else(|| anyhow::anyhow!("aborting commit due to empty message"))?,
+    };
+    conventional_commit_parser::parse(message.trim_end())
+        .map_err(|err| anyhow::anyhow!("invalid Conventional Commit: {err}"))?;
+
+    // Let Git handle the index, hooks and signing just as it does for git commit.
+    let status = Command::new("git")
+        .args(["commit", "-m", &message])
+        .status()?;
+    anyhow::ensure!(status.success(), "git commit failed ({status})");
+    Ok(())
+}
+
+fn prompt_for_message(help: &[u8]) -> Result<Option<String>> {
     let mut file = tempfile::NamedTempFile::new_in(".")?;
-    file.write_all(DESCRIPTION_HELP)?;
+    file.write_all(help)?;
 
     let editor = std::env::var("EDITOR").map_err(|_| Error::EditorNotSet)?;
-    Command::new(editor)
-        .arg(file.path())
-        .status()
-        .expect("failed to edit changelog description file");
+    let status = Command::new(editor).arg(file.path()).status()?;
+    if !status.success() {
+        return Err(anyhow::anyhow!("editor failed ({status})").into());
+    }
 
     let description = std::fs::read_to_string(file.path())?;
     let description = description
@@ -368,16 +391,11 @@ fn prompt_for_description() -> Result<Option<String>> {
         .collect::<Vec<_>>()
         .join("\n");
 
+    let description = description.trim();
     if description.is_empty() {
         Ok(None)
     } else {
-        // check if the file only contains whitespace
-        let description = description.trim();
-        if description.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(description.to_string()))
-        }
+        Ok(Some(description.to_string()))
     }
 }
 
